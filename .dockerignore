@@ -17,6 +17,7 @@ htmlcov
 .idea
 
 .env
+.env.*
 
 *.pyc
 *.pyo

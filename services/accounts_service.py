@@ -33,7 +33,7 @@ class ContaService:
         return conta_to_dict(conta)
 
     def atualizar_conta(self, user_id: int, conta_id: int, account: ContaUpdate) -> dict[str, Any]:
-        conta = self.repo.get_by_id(conta_id)
+        conta = self.repo.get_by_id_for_update(conta_id)
 
         if not conta:
             raise HTTPException(
@@ -51,9 +51,22 @@ class ContaService:
             user_id=user_id,
             conta_id=conta_id,
             name=account.name,
+            commit=False,
         )
 
-        return conta_to_dict(conta)
+        if not conta:
+            raise HTTPException(
+                status_code=HTTPStatus.NOT_FOUND,
+                detail="Conta não encontrada.",
+            )
+
+        # A resposta é montada antes do commit, enquanto a conta ainda está bloqueada.
+        self.repo.session.flush()
+        self.repo.session.refresh(conta, with_for_update=True)
+        response = conta_to_dict(conta)
+        self.repo.session.commit()
+
+        return response
 
     def deletar_conta(self, user_id: int, conta_id: int) -> bool:
         conta = self.repo.get_by_id(conta_id)
