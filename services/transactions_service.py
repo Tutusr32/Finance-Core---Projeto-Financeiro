@@ -1,3 +1,5 @@
+from http import HTTPStatus
+
 from fastapi import HTTPException
 
 from mappers.transaction_mapper import transacao_to_dict
@@ -15,14 +17,16 @@ class TransacoesService:
         conta = self.contas_repo.get_by_id_for_update(conta_id)
 
         if not conta:
-            raise HTTPException(status_code=404, detail="Conta não encontrada.")
+            raise HTTPException(status_code=HTTPStatus.NOT_FOUND, detail="Conta não encontrada.")
 
         if conta.user_id != user_id:
-            raise HTTPException(status_code=403, detail="Acesso negado.")
+            raise HTTPException(status_code=HTTPStatus.FORBIDDEN, detail="Acesso negado.")
 
         if transaction.type == "saida":
             if conta.saldo < transaction.amount:
-                raise HTTPException(status_code=400, detail="Saldo insuficiente.")
+                raise HTTPException(
+                    status_code=HTTPStatus.BAD_REQUEST, detail="Saldo insuficiente."
+                )
 
             conta.saldo -= transaction.amount
 
@@ -54,13 +58,13 @@ class TransacoesService:
 
         if not conta:
             raise HTTPException(
-                status_code=404,
+                status_code=HTTPStatus.NOT_FOUND,
                 detail="Conta não encontrada.",
             )
 
         if conta.user_id != user_id:
             raise HTTPException(
-                status_code=403,
+                status_code=HTTPStatus.FORBIDDEN,
                 detail="Acesso negado.",
             )
 
