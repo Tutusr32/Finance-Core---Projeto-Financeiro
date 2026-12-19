@@ -1,8 +1,9 @@
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+from decimal import Decimal
+from typing import TYPE_CHECKING
 
 from sqlalchemy import (
     Boolean,
-    Column,
     Date,
     DateTime,
     Enum,
@@ -11,46 +12,48 @@ from sqlalchemy import (
     Numeric,
     String,
 )
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from core.base import Base
+
+if TYPE_CHECKING:
+    from models.contas import Contas
+    from models.ocorrencias_recorrentes import OcorrenciasRecorrentes
 
 
 class TransacoesRecorrentes(Base):
     __tablename__ = "transacoes_recorrentes"
 
-    id = Column(Integer, primary_key=True)
-    conta_id = Column(Integer, ForeignKey("contas.id"), nullable=False)
-    tipo = Column(Enum("entrada", "saida"), nullable=False)
-    valor = Column(Numeric(10, 2), nullable=False)
-    categoria = Column(String(50), nullable=False)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    conta_id: Mapped[int] = mapped_column(Integer, ForeignKey("contas.id"), nullable=False)
+    tipo: Mapped[str] = mapped_column(Enum("entrada", "saida"), nullable=False)
+    valor: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    categoria: Mapped[str] = mapped_column(String(50), nullable=False)
 
-    frequencia = Column(Enum("semanal", "quinzenal", "mensal"), nullable=False)
-    data_inicio = Column(Date, nullable=False)
-    proxima_data = Column(Date, nullable=False)
+    frequencia: Mapped[str] = mapped_column(Enum("semanal", "quinzenal", "mensal"), nullable=False)
+    data_inicio: Mapped[date] = mapped_column(Date, nullable=False)
+    proxima_data: Mapped[date] = mapped_column(Date, nullable=False)
 
-    ativo = Column(Boolean, nullable=False, default=True)
+    ativo: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
 
-    created_at = Column(
+    created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
         default=lambda: datetime.now(timezone.utc),
     )
 
-    updated_at = Column(
+    updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         nullable=False,
         default=lambda: datetime.now(timezone.utc),
         onupdate=lambda: datetime.now(timezone.utc),
     )
 
-    conta = relationship(
-        "Contas",
+    conta: Mapped["Contas"] = relationship(
         back_populates="transacoes_recorrentes",
     )
 
-    ocorrencias = relationship(
-        "OcorrenciasRecorrentes",
+    ocorrencias: Mapped[list["OcorrenciasRecorrentes"]] = relationship(
         back_populates="transacao_recorrente",
         cascade="all, delete-orphan",
     )
