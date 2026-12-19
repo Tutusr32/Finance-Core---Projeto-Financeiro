@@ -235,6 +235,14 @@ DATABASE_URL=mysql+pymysql://finance:troque_esta_senha@mysql:3306/finance_core
 docker compose up --build
 ```
 
+A API espera o MySQL ficar pronto e aplica as migrations do Alembic antes de subir.
+
+Se o seu volume foi criado antes dessa mudança, pelo `db.sql`, as tabelas já existem e a primeira migration falha. Marque o banco como atualizado uma única vez, sem perder dados:
+
+```bash
+docker compose run --rm api alembic stamp head
+```
+
 ### Local, com Poetry
 
 ```bash
