@@ -6,7 +6,7 @@ API REST de finanças pessoais construída com FastAPI, SQLAlchemy e MySQL: cont
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.138-009688?logo=fastapi&logoColor=white)
 ![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.0-D71F00?logo=sqlalchemy&logoColor=white)
 ![MySQL](https://img.shields.io/badge/MySQL-8.4-4479A1?logo=mysql&logoColor=white)
-![Pytest](https://img.shields.io/badge/Pytest-75%20testes-0A9EDC?logo=pytest&logoColor=white)
+![Pytest](https://img.shields.io/badge/Pytest-84%20testes-0A9EDC?logo=pytest&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-compose-2496ED?logo=docker&logoColor=white)
 ![Ruff](https://img.shields.io/badge/lint-Ruff-D7FF64?logo=ruff&logoColor=black)
 
@@ -18,7 +18,7 @@ API REST de finanças pessoais construída com FastAPI, SQLAlchemy e MySQL: cont
 
 O foco não é o CRUD. É o que acontece em volta dele: **saldo que não fica inconsistente sob concorrência**, dinheiro tratado com `Decimal`, cada usuário enxergando só os próprios dados, recorrências processadas sozinhas com trilha de auditoria e tudo isso coberto por testes.
 
-| 19 endpoints | 5 tabelas | 75 testes | 5 regras de insight | 2 migrations |
+| 19 endpoints | 5 tabelas | 84 testes | 5 regras de insight | 2 migrations |
 | :---: | :---: | :---: | :---: | :---: |
 | 6 módulos REST | MySQL + `DECIMAL(10,2)` | Pytest + SQLite em memória | análise determinística | Alembic |
 
@@ -279,12 +279,16 @@ poetry run task coverage   # suíte com relatório de cobertura
 | Arquivo | Testes | O que cobre |
 | --- | :---: | --- |
 | `test_users.py` | 21 | cadastro, validações, atualização, remoção e e-mail duplicado |
-| `test_accounts.py` | 17 | CRUD de contas, acesso sem token e conta de outro usuário |
+| `test_accounts.py` | 18 | CRUD de contas, acesso sem token e conta de outro usuário |
 | `test_dashboard.py` | 15 | resumo, categorias, histórico, regras de insight e isolamento por usuário |
 | `test_transactions.py` | 11 | atualização de saldo, saldo insuficiente, conta de outro usuário e paginação |
 | `test_recurring_transactions.py` | 6 | criação, listagem e troca de frequência (data passada, hoje e futura) |
+| `test_accounts_mysql.py` | 4 | conta atualizada e apagada ao mesmo tempo, em MySQL real |
+| `test_settings.py` | 4 | variáveis obrigatórias, valores padrão e variáveis extras no `.env` |
 | `test_auth.py` | 3 | login válido, e-mail e senha inválidos |
 | `test_recurring_transaction_processor.py` | 2 | processamento e falha por saldo insuficiente |
+
+Os 4 testes de `test_accounts_mysql.py` dependem do lock do MySQL e são pulados por padrão. Para rodá-los, defina `TEST_MYSQL_URL` apontando para um banco exclusivo de testes, com `test` no nome, porque as tabelas são criadas e apagadas.
 
 ---
 
