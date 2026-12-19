@@ -11,7 +11,7 @@ from services.transactions_service import TransacoesService
 scheduler = BackgroundScheduler()
 
 
-def process_recurring_transactions():
+def process_recurring_transactions() -> None:
     db = SessionLocal()
 
     try:
@@ -38,7 +38,7 @@ def process_recurring_transactions():
         db.close()
 
 
-def start_scheduler():
+def start_scheduler() -> None:
     scheduler.add_job(
         process_recurring_transactions,
         "interval",
@@ -50,5 +50,5 @@ def start_scheduler():
     scheduler.start()
 
 
-def stop_scheduler():
+def stop_scheduler() -> None:
     scheduler.shutdown()

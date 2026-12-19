@@ -1,13 +1,16 @@
 from datetime import date, datetime, timedelta
+from decimal import Decimal
+
+from sqlalchemy.orm import Session
 
 from models.transacoes import Transacoes
 
 
 class TransacaoRepository:
-    def __init__(self, session):
+    def __init__(self, session: Session):
         self.session = session
 
-    def create(self, conta_id: int, tipo: str, valor, categoria: str):
+    def create(self, conta_id: int, tipo: str, valor: Decimal, categoria: str) -> Transacoes:
         transacao = Transacoes(
             conta_id=conta_id,
             tipo=tipo,
@@ -28,7 +31,7 @@ class TransacaoRepository:
         categoria: str | None = None,
         start_date: date | None = None,
         end_date: date | None = None,
-    ):
+    ) -> list[Transacoes]:
         query = self.session.query(Transacoes).filter(Transacoes.conta_id == conta_id)
 
         if tipo:

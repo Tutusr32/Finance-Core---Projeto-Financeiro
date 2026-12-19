@@ -23,9 +23,7 @@ class DashboardRepository:
 
         return result.scalar_one()
 
-    def get_summary(
-        self, user_id: int, start_date: date | None, end_date: date | None
-    ) -> Sequence[Row]:
+    def get_summary(self, user_id: int, start_date: date | None, end_date: date | None) -> Row:
         income = func.coalesce(
             func.sum(
                 case(

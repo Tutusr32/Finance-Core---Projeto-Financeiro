@@ -7,21 +7,22 @@ from sqlalchemy.orm import Session
 
 from core.database import get_db
 from core.security import decode_access_token
+from models.users import Users
 from repositories.users_repository import UsersRepository
 from services.users_service import UsersService
 
 security = HTTPBearer(auto_error=False)
 
 
-def get_auth_service(db: Session = Depends(get_db)):
+def get_auth_service(db: Session = Depends(get_db)) -> UsersService:
     repo = UsersRepository(db)
     return UsersService(repo)
 
 
 def get_current_user(
-    credentials: HTTPAuthorizationCredentials = Depends(security),
+    credentials: HTTPAuthorizationCredentials | None = Depends(security),
     service: UsersService = Depends(get_auth_service),
-):
+) -> Users:
     if credentials is None:
         raise HTTPException(
             status_code=HTTPStatus.UNAUTHORIZED,

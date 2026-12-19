@@ -1,19 +1,23 @@
 from http import HTTPStatus
+from typing import Any
 
 from fastapi import HTTPException
 
 from mappers.transaction_mapper import transacao_to_dict
+from models.transacoes import Transacoes
+from repositories.contas_repository import ContasRepository
+from repositories.transacao_repository import TransacaoRepository
 from schemas.transaction_schema import TransactionCreate, TransactionFilter
 
 
 class TransacoesService:
-    def __init__(self, repo, contas_repo):
+    def __init__(self, repo: TransacaoRepository, contas_repo: ContasRepository):
         self.repo = repo
         self.contas_repo = contas_repo
 
     def criar_transacao(
         self, user_id: int, conta_id: int, transaction: TransactionCreate, commit: bool = True
-    ):
+    ) -> Transacoes:
         conta = self.contas_repo.get_by_id_for_update(conta_id)
 
         if not conta:
@@ -53,7 +57,7 @@ class TransacoesService:
 
     def listar_transacoes(
         self, user_id: int, conta_id: int, limit: int, offset: int, filters: TransactionFilter
-    ):
+    ) -> list[dict[str, Any]]:
         conta = self.contas_repo.get_by_id(conta_id)
 
         if not conta:

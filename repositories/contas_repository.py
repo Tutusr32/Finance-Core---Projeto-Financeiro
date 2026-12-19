@@ -1,14 +1,16 @@
+from decimal import Decimal
+
 from sqlalchemy import select
-from sqlalchemy.orm import joinedload
+from sqlalchemy.orm import Session, joinedload
 
 from models.contas import Contas
 
 
 class ContasRepository:
-    def __init__(self, session):
+    def __init__(self, session: Session):
         self.session = session
 
-    def get_by_id_and_user(self, user_id: int, conta_id: int):
+    def get_by_id_and_user(self, user_id: int, conta_id: int) -> Contas | None:
         return (
             self.session.query(Contas)
             .options(joinedload(Contas.user))
@@ -16,7 +18,7 @@ class ContasRepository:
             .first()
         )
 
-    def get_by_id(self, conta_id: int):
+    def get_by_id(self, conta_id: int) -> Contas | None:
         return (
             self.session.query(Contas)
             .options(joinedload(Contas.user))
@@ -24,7 +26,7 @@ class ContasRepository:
             .first()
         )
 
-    def get_by_id_for_update(self, conta_id: int):
+    def get_by_id_for_update(self, conta_id: int) -> Contas | None:
         return (
             self.session.execute(
                 select(Contas)
@@ -36,14 +38,16 @@ class ContasRepository:
             .scalar_one_or_none()
         )
 
-    def create(self, user_id: int, name: str, saldo):
+    def create(self, user_id: int, name: str, saldo: Decimal) -> Contas:
         conta = Contas(user_id=user_id, name=name, saldo=saldo)
         self.session.add(conta)
         self.session.commit()
         self.session.refresh(conta)
         return conta
 
-    def update(self, user_id: int, conta_id: int, name=None, commit: bool = True):
+    def update(
+        self, user_id: int, conta_id: int, name: str | None = None, commit: bool = True
+    ) -> Contas | None:
         conta = (
             self.session.query(Contas)
             .filter(
@@ -65,7 +69,7 @@ class ContasRepository:
 
         return conta
 
-    def delete(self, user_id: int, conta_id: int):
+    def delete(self, user_id: int, conta_id: int) -> bool | None:
         conta = (
             self.session.query(Contas)
             .filter(

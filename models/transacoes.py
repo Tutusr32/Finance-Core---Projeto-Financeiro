@@ -30,7 +30,7 @@ class Transacoes(Base):
         back_populates="transacao",
     )
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         return (
             f"| ID:{self.id} | "
             f"{self.conta_id} | "

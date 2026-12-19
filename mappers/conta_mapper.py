@@ -1,4 +1,9 @@
-def conta_to_dict(conta):
+from typing import Any
+
+from models.contas import Contas
+
+
+def conta_to_dict(conta: Contas) -> dict[str, Any]:
     return {
         "id": conta.id,
         "user_id": conta.user_id,
