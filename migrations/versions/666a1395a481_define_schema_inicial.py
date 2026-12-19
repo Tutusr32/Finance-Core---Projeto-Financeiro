@@ -61,4 +61,3 @@ def downgrade() -> None:
     op.drop_table("transacoes")
     op.drop_table("contas")
     op.drop_table("users")
-    

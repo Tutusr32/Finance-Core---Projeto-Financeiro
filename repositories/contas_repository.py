@@ -81,4 +81,3 @@ class ContasRepository:
         self.session.delete(conta)
         self.session.commit()
         return True
-    
