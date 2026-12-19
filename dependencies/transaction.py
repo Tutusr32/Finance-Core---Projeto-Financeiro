@@ -7,7 +7,7 @@ from repositories.transacao_repository import TransacaoRepository
 from services.transactions_service import TransacoesService
 
 
-def get_transactions_service(db: Session = Depends(get_db)):
+def get_transactions_service(db: Session = Depends(get_db)) -> TransacoesService:
     trans_repo = TransacaoRepository(db)
     contas_repo = ContasRepository(db)
     return TransacoesService(trans_repo, contas_repo)

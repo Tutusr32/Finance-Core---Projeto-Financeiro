@@ -190,4 +190,3 @@ def test_update_recurring_transaction_frequency_with_past_date(db_session, user,
 
     assert result.frequencia == "semanal"
     assert result.proxima_data >= today
-    

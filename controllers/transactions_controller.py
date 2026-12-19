@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, Query
 from dependencies.auth import get_current_user
 from dependencies.transaction import get_transactions_service
 from mappers.transaction_mapper import transacao_to_dict
+from models.users import Users
 from schemas.transaction_schema import TransactionCreate, TransactionFilter, TransactionResponse
 from services.transactions_service import TransacoesService
 
@@ -18,7 +19,7 @@ def create_transaction(
     conta_id: int,
     transaction: TransactionCreate,
     service: TransacoesService = Depends(get_transactions_service),
-    current_user=Depends(get_current_user),
+    current_user: Users = Depends(get_current_user),
 ):
     result = service.criar_transacao(
         user_id=current_user.id,
@@ -35,7 +36,7 @@ def list_transactions(
     limit: int = Query(20, ge=1, le=100),
     offset: int = Query(0, ge=0),
     service: TransacoesService = Depends(get_transactions_service),
-    current_user=Depends(get_current_user),
+    current_user: Users = Depends(get_current_user),
     filters: TransactionFilter = Depends(),
 ):
     return service.listar_transacoes(

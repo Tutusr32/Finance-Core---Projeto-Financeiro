@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends
 
 from dependencies.auth import get_current_user
 from dependencies.dashboard import get_dashboard_service
+from models.users import Users
 from schemas.dashboard_schema import (
     DashboardAnalysis,
     DashboardCategory,
@@ -20,7 +21,7 @@ router = APIRouter(prefix="/dashboard", tags=["Dashboard"])
 def get_summary(
     filters: DashboardFilter = Depends(),
     service: DashboardService = Depends(get_dashboard_service),
-    current_user=Depends(get_current_user),
+    current_user: Users = Depends(get_current_user),
 ):
     return service.get_summary(
         user_id=current_user.id,
@@ -33,7 +34,7 @@ def get_summary(
 def get_category(
     filters: DashboardFilter = Depends(),
     service: DashboardService = Depends(get_dashboard_service),
-    current_user=Depends(get_current_user),
+    current_user: Users = Depends(get_current_user),
 ):
     return service.get_category_summary(
         user_id=current_user.id,
@@ -46,7 +47,7 @@ def get_category(
 def get_history(
     filters: DashboardFilter = Depends(),
     service: DashboardService = Depends(get_dashboard_service),
-    current_user=Depends(get_current_user),
+    current_user: Users = Depends(get_current_user),
 ):
     return service.get_history(
         user_id=current_user.id,
@@ -59,7 +60,7 @@ def get_history(
 def get_analysis(
     filters: DashboardFilter = Depends(),
     service: DashboardService = Depends(get_dashboard_service),
-    current_user=Depends(get_current_user),
+    current_user: Users = Depends(get_current_user),
 ):
     return service.get_analysis(
         user_id=current_user.id,

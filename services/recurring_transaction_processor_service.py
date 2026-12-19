@@ -22,7 +22,7 @@ class RecurringTransactionProcessorService:
         self.occurrence_repository = occurrence_repository
         self.transaction_service = transaction_service
 
-    def process(self, current_date: date | None = None):
+    def process(self, current_date: date | None = None) -> list[OcorrenciasRecorrentes]:
         if current_date is None:
             current_date = datetime.now(timezone.utc).date()
 
@@ -44,7 +44,7 @@ class RecurringTransactionProcessorService:
 
     def _process_recurring_transaction(
         self, recurring_transaction: TransacoesRecorrentes, current_date: date
-    ):
+    ) -> OcorrenciasRecorrentes:
         occurrence = OcorrenciasRecorrentes(
             transacao_recorrente_id=recurring_transaction.id,
             data_prevista=recurring_transaction.proxima_data,

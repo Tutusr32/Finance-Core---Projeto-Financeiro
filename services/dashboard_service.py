@@ -1,3 +1,4 @@
+from datetime import date
 from decimal import Decimal
 
 from repositories.dashboard_repository import DashboardRepository
@@ -16,7 +17,7 @@ class DashboardService:
     def __init__(self, repository: DashboardRepository):
         self.repository = repository
 
-    def get_summary(self, user_id: int, start_date, end_date) -> DashboardSummary:
+    def get_summary(self, user_id: int, start_date: date, end_date: date) -> DashboardSummary:
         saldo_total = self.repository.get_total_balance(user_id)
 
         summary = self.repository.get_summary(
@@ -36,7 +37,9 @@ class DashboardService:
             resultado=resultado,
         )
 
-    def get_category_summary(self, user_id: int, start_date, end_date) -> list[DashboardCategory]:
+    def get_category_summary(
+        self, user_id: int, start_date: date, end_date: date
+    ) -> list[DashboardCategory]:
         categories = self.repository.get_category_summary(
             user_id=user_id,
             start_date=start_date,
@@ -52,7 +55,7 @@ class DashboardService:
             for category, transaction_type, total in categories
         ]
 
-    def get_history(self, user_id: int, start_date, end_date) -> DashboardHistory:
+    def get_history(self, user_id: int, start_date: date, end_date: date) -> DashboardHistory:
         initial_balance = self.repository.get_initial_balance(
             user_id=user_id,
             start_date=start_date,
@@ -67,13 +70,13 @@ class DashboardService:
         current_balance = initial_balance
         history_items = []
 
-        for date, entradas, saidas in history:
+        for item_date, entradas, saidas in history:
             variacao = entradas - saidas
             current_balance += variacao
 
             history_items.append(
                 DashboardHistoryItem(
-                    date=date,
+                    date=item_date,
                     entradas=entradas,
                     saidas=saidas,
                     variacao=variacao,
@@ -89,7 +92,7 @@ class DashboardService:
             historico=history_items,
         )
 
-    def get_analysis(self, user_id: int, start_date, end_date) -> DashboardAnalysis:
+    def get_analysis(self, user_id: int, start_date: date, end_date: date) -> DashboardAnalysis:
         expense_analysis = self.repository.get_analysis(
             user_id=user_id,
             start_date=start_date,

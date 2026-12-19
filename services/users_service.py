@@ -4,6 +4,7 @@ from fastapi import HTTPException
 from sqlalchemy.exc import IntegrityError
 
 from core.security import hash_password, verify_password
+from models.users import Users
 from repositories.users_repository import UsersRepository
 from schemas.user_schema import UserCreate, UserUpdate
 
@@ -12,7 +13,7 @@ class UsersService:
     def __init__(self, repo: UsersRepository):
         self.repo = repo
 
-    def criar_usuario(self, user: UserCreate):
+    def criar_usuario(self, user: UserCreate) -> Users:
         try:
             return self.repo.create(
                 name=user.name,
@@ -26,7 +27,7 @@ class UsersService:
                 detail="Email já cadastrado.",
             )
 
-    def autenticar_usuario(self, email: str, password: str):
+    def autenticar_usuario(self, email: str, password: str) -> Users:
         user = self.repo.get_by_email(email)
 
         if user is None:
@@ -43,7 +44,7 @@ class UsersService:
 
         return user
 
-    def atualizar_usuario(self, user_id: int, user_update: UserUpdate):
+    def atualizar_usuario(self, user_id: int, user_update: UserUpdate) -> Users:
         password = None
         if user_update.password is not None:
             password = hash_password(user_update.password)
@@ -67,7 +68,7 @@ class UsersService:
 
         return user
 
-    def deletar_usuario(self, user_id: int):
+    def deletar_usuario(self, user_id: int) -> None:
 
         deleted = self.repo.delete(user_id)
 

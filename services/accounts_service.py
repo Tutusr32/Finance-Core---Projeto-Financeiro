@@ -1,3 +1,6 @@
+from http import HTTPStatus
+from typing import Any
+
 from fastapi import HTTPException
 
 from mappers.conta_mapper import conta_to_dict
@@ -9,36 +12,38 @@ class ContaService:
     def __init__(self, repo: ContasRepository):
         self.repo = repo
 
-    def buscar_conta(self, user_id: int, conta_id: int):
+    def buscar_conta(self, user_id: int, conta_id: int) -> dict[str, Any]:
         conta = self.repo.get_by_id(conta_id)
 
         if not conta:
-            raise HTTPException(status_code=404, detail="Conta não encontrada.")
+            raise HTTPException(status_code=HTTPStatus.NOT_FOUND, detail="Conta não encontrada.")
 
         if conta.user_id != user_id:
-            raise HTTPException(status_code=403, detail="Acesso negado.")
+            raise HTTPException(status_code=HTTPStatus.FORBIDDEN, detail="Acesso negado.")
 
         return conta_to_dict(conta)
 
-    def criar_conta(self, user_id: int, account: ContaCreate):
+    def criar_conta(self, user_id: int, account: ContaCreate) -> dict[str, Any]:
         if account.saldo < 0:
-            raise HTTPException(status_code=400, detail="Saldo inicial não pode ser negativo.")
+            raise HTTPException(
+                status_code=HTTPStatus.BAD_REQUEST, detail="Saldo inicial não pode ser negativo."
+            )
 
         conta = self.repo.create(user_id, account.name, account.saldo)
         return conta_to_dict(conta)
 
-    def atualizar_conta(self, user_id: int, conta_id: int, account: ContaUpdate):
+    def atualizar_conta(self, user_id: int, conta_id: int, account: ContaUpdate) -> dict[str, Any]:
         conta = self.repo.get_by_id(conta_id)
 
         if not conta:
             raise HTTPException(
-                status_code=404,
+                status_code=HTTPStatus.NOT_FOUND,
                 detail="Conta não encontrada.",
             )
 
         if conta.user_id != user_id:
             raise HTTPException(
-                status_code=403,
+                status_code=HTTPStatus.FORBIDDEN,
                 detail="Acesso negado.",
             )
 
@@ -50,18 +55,18 @@ class ContaService:
 
         return conta_to_dict(conta)
 
-    def deletar_conta(self, user_id: int, conta_id: int):
+    def deletar_conta(self, user_id: int, conta_id: int) -> bool:
         conta = self.repo.get_by_id(conta_id)
 
         if not conta:
             raise HTTPException(
-                status_code=404,
+                status_code=HTTPStatus.NOT_FOUND,
                 detail="Conta não encontrada.",
             )
 
         if conta.user_id != user_id:
             raise HTTPException(
-                status_code=403,
+                status_code=HTTPStatus.FORBIDDEN,
                 detail="Acesso negado.",
             )
 
@@ -71,6 +76,6 @@ class ContaService:
         )
 
         if not deleted:
-            raise HTTPException(status_code=404, detail="Conta não encontrada.")
+            raise HTTPException(status_code=HTTPStatus.NOT_FOUND, detail="Conta não encontrada.")
 
         return deleted

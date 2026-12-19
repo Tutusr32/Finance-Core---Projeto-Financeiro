@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from http import HTTPStatus
+
+from fastapi import APIRouter, Depends, HTTPException, Query
 
 from dependencies.auth import get_current_user
 from dependencies.recurring_transactions import get_transacoes_recorrentes_service
@@ -13,7 +15,7 @@ from services.recurring_transaction_service import TransacoesRecorrentesService
 router = APIRouter(prefix="/transactions/recurring", tags=["Transações Recorrentes"])
 
 
-@router.post("", response_model=TransacaoRecorrenteResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=TransacaoRecorrenteResponse, status_code=HTTPStatus.CREATED)
 def create_recurring_transaction(
     data: TransacaoRecorrenteCreate,
     current_user: Users = Depends(get_current_user),
@@ -26,7 +28,7 @@ def create_recurring_transaction(
         )
     except ValueError as error:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
+            status_code=HTTPStatus.NOT_FOUND,
             detail=str(error),
         )
 
@@ -56,7 +58,7 @@ def get_recurring_transaction(
 
     if recurring_transaction is None:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
+            status_code=HTTPStatus.NOT_FOUND,
             detail="Transação recorrente não encontrada.",
         )
 
@@ -78,7 +80,7 @@ def update_recurring_transaction(
 
     if recurring_transaction is None:
         raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
+            status_code=HTTPStatus.NOT_FOUND,
             detail="Transação recorrente não encontrada.",
         )
 
