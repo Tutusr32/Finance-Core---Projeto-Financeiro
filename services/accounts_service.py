@@ -51,6 +51,7 @@ class ContaService:
             user_id=user_id,
             conta_id=conta_id,
             name=account.name,
+            commit=False,
         )
 
         if not conta:
@@ -59,7 +60,13 @@ class ContaService:
                 detail="Conta não encontrada.",
             )
 
-        return conta_to_dict(conta)
+        # A resposta é montada antes do commit, enquanto a conta ainda está bloqueada.
+        self.repo.session.flush()
+        self.repo.session.refresh(conta, with_for_update=True)
+        response = conta_to_dict(conta)
+        self.repo.session.commit()
+
+        return response
 
     def deletar_conta(self, user_id: int, conta_id: int) -> bool:
         conta = self.repo.get_by_id(conta_id)

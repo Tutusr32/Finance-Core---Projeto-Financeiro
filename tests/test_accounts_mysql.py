@@ -12,9 +12,8 @@ from threading import Event
 
 import pytest
 from fastapi import HTTPException
-from sqlalchemy import create_engine, delete, make_url
+from sqlalchemy import create_engine, delete, event, make_url
 from sqlalchemy.orm import sessionmaker
-from sqlalchemy.orm.exc import StaleDataError
 
 from core.base import Base
 from models import Contas, Users
@@ -105,10 +104,32 @@ def test_delete_waits_for_account_update(mysql_session_factory, account_ids):
         finally:
             paused_repository.resume_update.set()
 
-        # O lock vale até o commit. O refresh feito depois dele ainda pode perder para a
-        # exclusão, então aqui só se garante que o UPDATE encontrou a linha.
-        assert not isinstance(update.exception(timeout=TIMEOUT_SECONDS), StaleDataError)
+        assert update.result(timeout=TIMEOUT_SECONDS)["name"] == "Nome novo"
         assert deletion.result(timeout=TIMEOUT_SECONDS) is True
+
+    with mysql_session_factory() as session:
+        assert session.get(Contas, account_id) is None
+
+
+@pytest.mark.parametrize("new_name", ["Nome novo", None])
+def test_update_returns_account_deleted_right_after_commit(
+    mysql_session_factory, account_ids, new_name
+):
+    user_id, account_id = account_ids
+
+    with mysql_session_factory() as update_session, mysql_session_factory() as delete_session:
+
+        @event.listens_for(update_session, "after_commit")
+        def delete_account(_):
+            delete_session.execute(delete(Contas).where(Contas.id == account_id))
+            delete_session.commit()
+
+        result = ContaService(ContasRepository(update_session)).atualizar_conta(
+            user_id, account_id, ContaUpdate(name=new_name)
+        )
+
+    assert result["id"] == account_id
+    assert result["name"] == (new_name or "Nome antigo")
 
     with mysql_session_factory() as session:
         assert session.get(Contas, account_id) is None
