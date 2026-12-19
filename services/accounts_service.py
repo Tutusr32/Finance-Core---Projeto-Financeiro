@@ -33,7 +33,7 @@ class ContaService:
         return conta_to_dict(conta)
 
     def atualizar_conta(self, user_id: int, conta_id: int, account: ContaUpdate) -> dict[str, Any]:
-        conta = self.repo.get_by_id(conta_id)
+        conta = self.repo.get_by_id_for_update(conta_id)
 
         if not conta:
             raise HTTPException(
@@ -52,6 +52,12 @@ class ContaService:
             conta_id=conta_id,
             name=account.name,
         )
+
+        if not conta:
+            raise HTTPException(
+                status_code=HTTPStatus.NOT_FOUND,
+                detail="Conta não encontrada.",
+            )
 
         return conta_to_dict(conta)
 

@@ -1,5 +1,7 @@
 from http import HTTPStatus
 
+from repositories.contas_repository import ContasRepository
+
 
 def test_create_account(client, token):
     response = client.post(
@@ -149,6 +151,19 @@ def test_update_account_not_found(client, token):
     )
 
     assert response.status_code == HTTPStatus.NOT_FOUND
+
+
+def test_update_account_not_found_during_update(client, account, token, monkeypatch):
+    monkeypatch.setattr(ContasRepository, "update", lambda self, **kwargs: None)
+
+    response = client.patch(
+        f"/accounts/{account.id}",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"name": "Novo nome"},
+    )
+
+    assert response.status_code == HTTPStatus.NOT_FOUND
+    assert response.json() == {"detail": "Conta não encontrada."}
 
 
 def test_update_account_other_user(client, other_account, token):
