@@ -1,8 +1,4 @@
-"""Testes de concorrência que dependem do lock de linha do MySQL.
-
-O SQLite ignora o FOR UPDATE, então estes testes só rodam quando a variável
-TEST_MYSQL_URL aponta para um banco MySQL exclusivo de testes.
-"""
+"""Testes de concorrência das contas que exigem um MySQL real."""
 
 import os
 from concurrent.futures import ThreadPoolExecutor, TimeoutError
@@ -13,7 +9,7 @@ from threading import Event
 import pytest
 from fastapi import HTTPException
 from sqlalchemy import create_engine, delete, event, make_url
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 
 from core.base import Base
 from models import Contas, Users
@@ -33,9 +29,7 @@ pytestmark = pytest.mark.skipif(
 
 
 class PausedContasRepository(ContasRepository):
-    """Pausa entre a primeira busca e a atualização da conta."""
-
-    def __init__(self, session):
+    def __init__(self, session: Session) -> None:
         super().__init__(session)
         self.reached_update = Event()
         self.resume_update = Event()
@@ -46,18 +40,45 @@ class PausedContasRepository(ContasRepository):
         return super().update(*args, **kwargs)
 
 
+class SignalingDeleteContasRepository(ContasRepository):
+    def __init__(self, session: Session, delete_started: Event) -> None:
+        super().__init__(session)
+        self.delete_started = delete_started
+
+    def delete(self, user_id: int, conta_id: int) -> bool | None:
+        self.delete_started.set()
+        return super().delete(user_id, conta_id)
+
+
+class SignalingLockContasRepository(ContasRepository):
+    def __init__(self, session: Session, lock_requested: Event) -> None:
+        super().__init__(session)
+        self.lock_requested = lock_requested
+
+    def get_by_id_for_update(self, conta_id: int) -> Contas | None:
+        self.lock_requested.set()
+        return super().get_by_id_for_update(conta_id)
+
+
 @pytest.fixture
-def mysql_session_factory():
+def mysql_engine():
     database = make_url(TEST_MYSQL_URL).database or ""
     assert "test" in database, "O banco de TEST_MYSQL_URL precisa ter 'test' no nome."
 
-    engine = create_engine(TEST_MYSQL_URL)
-    Base.metadata.create_all(bind=engine)
+    engine = create_engine(TEST_MYSQL_URL, pool_pre_ping=True)
+    try:
+        Base.metadata.create_all(bind=engine)
+        yield engine
+    finally:
+        try:
+            Base.metadata.drop_all(bind=engine)
+        finally:
+            engine.dispose()
 
-    yield sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
-    Base.metadata.drop_all(bind=engine)
-    engine.dispose()
+@pytest.fixture
+def mysql_session_factory(mysql_engine):
+    return sessionmaker(autocommit=False, autoflush=False, bind=mysql_engine)
 
 
 @pytest.fixture
@@ -76,6 +97,7 @@ def account_ids(mysql_session_factory):
 
 def test_delete_waits_for_account_update(mysql_session_factory, account_ids):
     user_id, account_id = account_ids
+    delete_started = Event()
 
     with (
         mysql_session_factory() as update_session,
@@ -83,6 +105,7 @@ def test_delete_waits_for_account_update(mysql_session_factory, account_ids):
         ThreadPoolExecutor(max_workers=2) as executor,
     ):
         paused_repository = PausedContasRepository(update_session)
+        delete_repository = SignalingDeleteContasRepository(delete_session, delete_started)
 
         try:
             update = executor.submit(
@@ -94,10 +117,11 @@ def test_delete_waits_for_account_update(mysql_session_factory, account_ids):
             assert paused_repository.reached_update.wait(TIMEOUT_SECONDS)
 
             deletion = executor.submit(
-                ContaService(ContasRepository(delete_session)).deletar_conta,
+                ContaService(delete_repository).deletar_conta,
                 user_id,
                 account_id,
             )
+            assert delete_started.wait(TIMEOUT_SECONDS)
 
             with pytest.raises(TimeoutError):
                 deletion.result(timeout=BLOCKED_SECONDS)
@@ -137,24 +161,27 @@ def test_update_returns_account_deleted_right_after_commit(
 
 def test_update_returns_not_found_when_account_is_deleted_first(mysql_session_factory, account_ids):
     user_id, account_id = account_ids
+    lock_requested = Event()
 
     with (
         mysql_session_factory() as update_session,
         mysql_session_factory() as delete_session,
         ThreadPoolExecutor(max_workers=1) as executor,
     ):
+        update_repository = SignalingLockContasRepository(update_session, lock_requested)
+
         # A autenticação lê o usuário antes, o que já fixa o snapshot da transação.
         assert UsersRepository(update_session).get_by_id(user_id) is not None
-
         delete_session.execute(delete(Contas).where(Contas.id == account_id))
 
         try:
             update = executor.submit(
-                ContaService(ContasRepository(update_session)).atualizar_conta,
+                ContaService(update_repository).atualizar_conta,
                 user_id,
                 account_id,
                 ContaUpdate(name="Nome novo"),
             )
+            assert lock_requested.wait(TIMEOUT_SECONDS)
 
             with pytest.raises(TimeoutError):
                 update.result(timeout=BLOCKED_SECONDS)
